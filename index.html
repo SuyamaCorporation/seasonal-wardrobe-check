@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>衣替えチェックリスト — アプリ工場 #215</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body { font-family: -apple-system, "Hiragino Sans", "Yu Gothic", sans-serif; }
+  input[type="checkbox"] { accent-color: currentColor; width:1.1em; height:1.1em; cursor:pointer; }
+  input[type="text"]:focus { outline: none; box-shadow: 0 0 0 3px rgba(148,163,184,0.3); }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+  .fade-in { animation: fadeIn 0.3s ease both; }
+  @keyframes progressAnim { from { width: 0; } }
+  .progress-bar { animation: progressAnim 0.6s ease; }
+  .tab-btn { transition: all 0.2s; }
+  .check-item { transition: background 0.15s; }
+  .check-item:hover { background: rgba(255,255,255,0.6); }
+</style>
+</head>
+<body class="min-h-screen" id="mainBody">
+
+<header id="mainHeader" class="text-white shadow-xl transition-all duration-500">
+  <div class="max-w-3xl mx-auto px-6 py-12">
+    <div class="flex items-center gap-3 mb-3">
+      <span class="text-4xl" id="headerEmoji">👗</span>
+      <span class="text-sm bg-white/20 px-3 py-1 rounded-full font-medium">アプリ工場 #215</span>
+    </div>
+    <h1 class="text-4xl md:text-5xl font-bold mb-3">衣替えチェックリスト</h1>
+    <p id="headerSub" class="text-white/80 text-lg">季節別チェックで衣替えを完璧に。進捗を記録して毎年活用。</p>
+  </div>
+</header>
+
+<main class="max-w-3xl mx-auto px-6 py-10 space-y-8">
+
+  <!-- 季節タブ -->
+  <div class="flex gap-2 flex-wrap" role="tablist" aria-label="季節選択">
+    <button onclick="setSeason('spring')" id="tab-spring" class="tab-btn px-5 py-2.5 rounded-full font-bold text-sm border-2 transition" role="tab">🌸 春</button>
+    <button onclick="setSeason('summer')" id="tab-summer" class="tab-btn px-5 py-2.5 rounded-full font-bold text-sm border-2 transition" role="tab">☀️ 夏</button>
+    <button onclick="setSeason('autumn')" id="tab-autumn" class="tab-btn px-5 py-2.5 rounded-full font-bold text-sm border-2 transition" role="tab">🍂 秋</button>
+    <button onclick="setSeason('winter')" id="tab-winter" class="tab-btn px-5 py-2.5 rounded-full font-bold text-sm border-2 transition" role="tab">❄️ 冬</button>
+  </div>
+
+  <!-- 進捗 -->
+  <section class="bg-white rounded-2xl shadow-lg p-5" aria-labelledby="progress-heading">
+    <div class="flex items-center justify-between mb-3">
+      <h2 id="progress-heading" class="text-base font-bold text-slate-700">📊 進捗</h2>
+      <span id="progressText" class="text-sm font-semibold text-slate-500">0 / 0 完了</span>
+    </div>
+    <div class="bg-slate-100 rounded-full h-3 overflow-hidden">
+      <div id="progressBar" class="progress-bar h-3 rounded-full transition-all duration-500" style="width:0%"></div>
+    </div>
+    <div class="flex items-center justify-between mt-3">
+      <span id="progressPct" class="text-2xl font-bold text-slate-700">0%</span>
+      <button onclick="completeSeason()" id="completeBtn" class="text-sm bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 px-4 py-1.5 rounded-lg font-medium transition">
+        ✅ 完了日を記録
+      </button>
+    </div>
+    <div id="completedDate" class="mt-2 text-sm text-green-600 font-medium hidden"></div>
+  </section>
+
+  <!-- チェックリスト -->
+  <section class="bg-white rounded-2xl shadow-lg p-6" aria-labelledby="checklist-heading">
+    <div class="flex items-center justify-between mb-5">
+      <h2 id="checklist-heading" class="text-xl font-bold text-slate-700" id="listTitle">チェックリスト</h2>
+      <button onclick="resetSeason()" class="text-xs text-slate-400 hover:text-slate-600 underline transition">リセット</button>
+    </div>
+
+    <!-- 収納セクション -->
+    <div class="mb-6">
+      <h3 id="storeLabel" class="text-base font-semibold mb-3 flex items-center gap-2">📦 収納（片付ける）</h3>
+      <div id="storeList" class="space-y-1"></div>
+    </div>
+
+    <!-- 出すセクション -->
+    <div class="mb-6">
+      <h3 id="outLabel" class="text-base font-semibold mb-3 flex items-center gap-2">📤 出す（取り出す）</h3>
+      <div id="outList" class="space-y-1"></div>
+    </div>
+
+    <!-- カスタム項目 -->
+    <div class="border-t border-slate-100 pt-5">
+      <h3 class="text-base font-semibold text-slate-600 mb-3">➕ カスタム項目追加</h3>
+      <div class="flex gap-2">
+        <input id="customInput" type="text" placeholder="例：水着を洗って保管" maxlength="40"
+          class="flex-1 px-4 py-2 border-2 border-slate-200 rounded-xl text-sm transition"
+          onkeydown="if(event.key==='Enter')addCustom()" />
+        <select id="customType" class="px-3 py-2 border-2 border-slate-200 rounded-xl text-sm bg-white">
+          <option value="store">収納</option>
+          <option value="out">出す</option>
+        </select>
+        <button onclick="addCustom()" class="bg-slate-600 hover:bg-slate-700 text-white px-4 py-2 rounded-xl text-sm font-semibold transition">追加</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 完了履歴 -->
+  <section class="bg-white rounded-2xl shadow-lg p-6" aria-labelledby="history-heading">
+    <h2 id="history-heading" class="text-xl font-bold text-slate-700 mb-4">📅 完了履歴</h2>
+    <div id="historyList">
+      <p class="text-slate-400 text-sm">まだ完了記録はありません。</p>
+    </div>
+  </section>
+
+</main>
+
+<footer class="text-center py-8 text-slate-400 text-sm">アプリ工場 #215 — 衣替えチェックリスト | MIT License</footer>
+
+<script>
+const STORAGE_KEY = 'app-factory-seasonal-wardrobe-check-v1';
+
+const SEASONS = {
+  spring: {
+    name:'春', emoji:'🌸',
+    color:'from-pink-400 via-rose-400 to-pink-300',
+    bg:'from-pink-50 via-rose-50 to-pink-50',
+    header:'from-pink-500 via-rose-500 to-pink-400',
+    accent:'bg-pink-500', progress:'bg-pink-400', tab:'border-pink-400 bg-pink-500 text-white',
+    tabOff:'border-pink-200 text-pink-600 hover:bg-pink-50',
+    storeLabel:'冬物を片付ける',outLabel:'春物を出す',
+    store:['コート（ウール・ダウン）','マフラー・ストール','手袋・ニット帽','厚手のセーター・ニット','フリース・ベスト','ヒートテック類','厚手のタイツ・レギンス','ムートンブーツ・防寒ブーツ','電気毛布','こたつ布団'],
+    out:['薄手のジャケット・スプリングコート','Tシャツ・カットソー','薄手のカーディガン','スニーカー（春用）','レインシューズ','デニム・チノパン','スカート（薄手）','サングラス','折りたたみ傘']
+  },
+  summer: {
+    name:'夏', emoji:'☀️',
+    color:'from-sky-400 via-cyan-400 to-blue-300',
+    bg:'from-sky-50 via-cyan-50 to-blue-50',
+    header:'from-sky-500 via-cyan-500 to-blue-500',
+    accent:'bg-sky-500', progress:'bg-sky-400', tab:'border-sky-400 bg-sky-500 text-white',
+    tabOff:'border-sky-200 text-sky-600 hover:bg-sky-50',
+    storeLabel:'春物を片付ける',outLabel:'夏物を出す',
+    store:['スプリングコート・ジャケット','薄手のカーディガン（春用）','春用スニーカー','長袖シャツ全般'],
+    out:['半袖Tシャツ・タンクトップ','ショートパンツ・短パン','夏用ワンピース・スカート','水着・ラッシュガード','サンダル・ビーチサンダル','扇風機・サーキュレーター','冷感寝具（夏掛け布団・パッド）','日傘','帽子（夏用）','虫除けグッズ']
+  },
+  autumn: {
+    name:'秋', emoji:'🍂',
+    color:'from-orange-400 via-amber-400 to-yellow-300',
+    bg:'from-orange-50 via-amber-50 to-yellow-50',
+    header:'from-orange-500 via-amber-500 to-yellow-400',
+    accent:'bg-orange-500', progress:'bg-orange-400', tab:'border-orange-400 bg-orange-500 text-white',
+    tabOff:'border-orange-200 text-orange-600 hover:bg-orange-50',
+    storeLabel:'夏物を片付ける',outLabel:'秋物を出す',
+    store:['水着・ラッシュガード','サンダル・ビーチサンダル','扇風機・サーキュレーター','冷感寝具','日傘（夏用）','タンクトップ類'],
+    out:['薄手のニット・カーディガン','秋ジャケット','ロングパンツ','スカーフ・ストール','秋ブーツ・ローファー','加湿器','暖色系寝具','コルクボード（冬準備用）']
+  },
+  winter: {
+    name:'冬', emoji:'❄️',
+    color:'from-indigo-500 via-blue-500 to-slate-500',
+    bg:'from-indigo-50 via-blue-50 to-slate-50',
+    header:'from-indigo-600 via-blue-600 to-slate-600',
+    accent:'bg-indigo-500', progress:'bg-indigo-400', tab:'border-indigo-400 bg-indigo-500 text-white',
+    tabOff:'border-indigo-200 text-indigo-600 hover:bg-indigo-50',
+    storeLabel:'秋物を片付ける',outLabel:'冬物を出す',
+    store:['秋ジャケット（薄手）','薄手のニット（秋物）','秋ブーツ（防水なし）','スカーフ（薄手）'],
+    out:['コート（ダウン・ウール）','マフラー・ネックウォーマー','手袋・ニット帽','ヒートテック・防寒インナー','厚手のセーター・ニット','電気毛布・こたつ','こたつ布団','ムートンブーツ・防寒ブーツ','厚手のタイツ','加湿器（増強）']
+  }
+};
+
+let currentSeason = 'spring';
+let data = {};
+
+function loadData() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch { return {}; }
+}
+function saveData() { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }
+
+function setSeason(season) {
+  currentSeason = season;
+  const s = SEASONS[season];
+  // ヘッダ更新
+  document.getElementById('mainBody').className = `min-h-screen bg-gradient-to-br ${s.bg}`;
+  document.getElementById('mainHeader').className = `text-white shadow-xl transition-all duration-500 bg-gradient-to-r ${s.header}`;
+  document.getElementById('headerEmoji').textContent = s.emoji;
+  // タブ更新
+  Object.keys(SEASONS).forEach(k => {
+    const btn = document.getElementById('tab-'+k);
+    btn.className = `tab-btn px-5 py-2.5 rounded-full font-bold text-sm border-2 transition ${k===season ? SEASONS[k].tab : SEASONS[k].tabOff}`;
+  });
+  // ラベル
+  document.getElementById('storeLabel').innerHTML = `📦 ${s.storeLabel}`;
+  document.getElementById('outLabel').innerHTML = `📤 ${s.outLabel}`;
+  renderList();
+  updateProgress();
+  renderHistory();
+}
+
+function getChecked() {
+  return data[currentSeason]?.checked || {};
+}
+function getCustom() {
+  return data[currentSeason]?.custom || [];
+}
+
+function renderList() {
+  const s = SEASONS[currentSeason];
+  const checked = getChecked();
+  const custom = getCustom();
+  renderItems('storeList', s.store.map(item => ({item, type:'store'})), checked, 'store');
+  renderItems('outList', s.out.map(item => ({item, type:'out'})), checked, 'out');
+  // カスタム: storeとoutそれぞれに追加
+  const storeCustom = custom.filter(c => c.type === 'store');
+  const outCustom = custom.filter(c => c.type === 'out');
+  if(storeCustom.length > 0) {
+    document.getElementById('storeList').insertAdjacentHTML('beforeend',
+      storeCustom.map((c,i) => itemHtml(c.item, 'custom-store-'+i, checked['custom-store-'+i], true, 'store', i)).join('')
+    );
+  }
+  if(outCustom.length > 0) {
+    document.getElementById('outList').insertAdjacentHTML('beforeend',
+      outCustom.map((c,i) => itemHtml(c.item, 'custom-out-'+i, checked['custom-out-'+i], true, 'out', i)).join('')
+    );
+  }
+}
+
+function renderItems(containerId, items, checked, type) {
+  const container = document.getElementById(containerId);
+  container.innerHTML = items.map(({item}) => {
+    const key = type+'-'+item;
+    return itemHtml(item, key, checked[key], false, type, null);
+  }).join('');
+}
+
+function itemHtml(item, key, isChecked, isCustom, type, customIdx) {
+  const s = SEASONS[currentSeason];
+  const deleteBtn = isCustom ? `<button onclick="deleteCustom('${type}',${customIdx})" class="ml-2 text-xs text-slate-300 hover:text-red-400 transition" aria-label="削除">✕</button>` : '';
+  return `<div class="check-item flex items-center gap-3 px-3 py-2 rounded-xl fade-in">
+    <input type="checkbox" id="${key}" ${isChecked?'checked':''}
+      class="${s.accent.replace('bg-','text-')}"
+      onchange="toggleCheck('${key}')" aria-label="${item}" />
+    <label for="${key}" class="text-sm text-slate-700 flex-1 cursor-pointer ${isChecked?'line-through text-slate-400':''}">${item}</label>
+    ${deleteBtn}
+  </div>`;
+}
+
+function toggleCheck(key) {
+  if(!data[currentSeason]) data[currentSeason] = {};
+  if(!data[currentSeason].checked) data[currentSeason].checked = {};
+  data[currentSeason].checked[key] = !data[currentSeason].checked[key];
+  saveData();
+  updateProgress();
+  // ラベルのline-through更新
+  const label = document.querySelector(`label[for="${CSS.escape(key)}"]`);
+  if(label) {
+    if(data[currentSeason].checked[key]) label.classList.add('line-through','text-slate-400');
+    else { label.classList.remove('line-through','text-slate-400'); }
+  }
+}
+
+function updateProgress() {
+  const s = SEASONS[currentSeason];
+  const checked = getChecked();
+  const custom = getCustom();
+  const storeItems = s.store.map(item => 'store-'+item);
+  const outItems = s.out.map(item => 'out-'+item);
+  const customStoreItems = custom.filter(c=>c.type==='store').map((_,i)=>'custom-store-'+i);
+  const customOutItems = custom.filter(c=>c.type==='out').map((_,i)=>'custom-out-'+i);
+  const allKeys = [...storeItems, ...outItems, ...customStoreItems, ...customOutItems];
+  const total = allKeys.length;
+  const done = allKeys.filter(k => checked[k]).length;
+  const pct = total > 0 ? Math.round(done/total*100) : 0;
+  document.getElementById('progressText').textContent = `${done} / ${total} 完了`;
+  document.getElementById('progressBar').style.width = pct + '%';
+  document.getElementById('progressBar').className = `progress-bar h-3 rounded-full transition-all duration-500 ${s.progress}`;
+  document.getElementById('progressPct').textContent = pct + '%';
+  const dateDiv = document.getElementById('completedDate');
+  const histEntry = data[currentSeason]?.completedDate;
+  if(histEntry) { dateDiv.textContent = `✅ 完了日: ${histEntry}`; dateDiv.classList.remove('hidden'); }
+  else dateDiv.classList.add('hidden');
+}
+
+function completeSeason() {
+  if(!data[currentSeason]) data[currentSeason] = {};
+  const now = new Date().toLocaleString('ja-JP', {year:'numeric',month:'long',day:'numeric',hour:'2-digit',minute:'2-digit'});
+  data[currentSeason].completedDate = now;
+  if(!data.history) data.history = [];
+  data.history.unshift({season: currentSeason, name: SEASONS[currentSeason].name + 'の衣替え', date: now});
+  data.history = data.history.slice(0, 20);
+  saveData();
+  updateProgress();
+  renderHistory();
+}
+
+function resetSeason() {
+  if(!confirm(`${SEASONS[currentSeason].name}のチェックをすべてリセットしますか？`)) return;
+  if(data[currentSeason]) {
+    data[currentSeason].checked = {};
+    data[currentSeason].completedDate = null;
+  }
+  saveData();
+  renderList();
+  updateProgress();
+}
+
+function addCustom() {
+  const input = document.getElementById('customInput');
+  const val = input.value.trim();
+  if(!val) return;
+  const type = document.getElementById('customType').value;
+  if(!data[currentSeason]) data[currentSeason] = {};
+  if(!data[currentSeason].custom) data[currentSeason].custom = [];
+  data[currentSeason].custom.push({item: val, type});
+  saveData();
+  input.value = '';
+  renderList();
+  updateProgress();
+}
+
+function deleteCustom(type, idx) {
+  const custom = getCustom();
+  const filtered = custom.filter(c => c.type === type);
+  if(!filtered[idx]) return;
+  const globalIdx = custom.indexOf(filtered[idx]);
+  data[currentSeason].custom.splice(globalIdx, 1);
+  saveData();
+  renderList();
+  updateProgress();
+}
+
+function renderHistory() {
+  const hist = data.history || [];
+  const list = document.getElementById('historyList');
+  if(hist.length === 0) { list.innerHTML = '<p class="text-slate-400 text-sm">まだ完了記録はありません。</p>'; return; }
+  list.innerHTML = hist.slice(0,8).map(h => {
+    const s = Object.values(SEASONS).find(ss => ss.name === h.name.replace('の衣替え',''));
+    return `<div class="flex items-center justify-between py-2 border-b border-slate-100 last:border-0 fade-in">
+      <span class="text-sm text-slate-700 font-medium">${h.name}</span>
+      <span class="text-xs text-slate-400">${h.date}</span>
+    </div>`;
+  }).join('');
+}
+
+(function init() {
+  data = loadData();
+  setSeason('spring');
+})();
+</script>
+</body>
+</html>
